@@ -1,0 +1,125 @@
+=== REAL AWS RUN: nextwork-access-s3-from-a-vpc  2026-12-02 19:58 CST  region us-east-1 ===
+AMI (AL2023 latest via SSM): ami-000d209a4fc9822c4
+$ terraform init -input=false -no-color
+Initializing the backend...
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Reusing previous version of hashicorp/random from the dependency lock file
+- Reusing previous version of hashicorp/archive from the dependency lock file
+- Using hashicorp/aws v5.100.0 from the shared cache directory
+- Using hashicorp/random v3.9.1 from the shared cache directory
+- Using hashicorp/archive v2.8.1 from the shared cache directory
+Terraform has been successfully initialized!
+$ terraform apply -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-access-s3-from-a-vpc -var ssh_cidr=0.0.0.0/0
+random_id.suffix: Creating...
+random_id.suffix: Creation complete after 0s [id=36yNZw]
+aws_vpc.nextwork: Creating...
+aws_iam_role.ec2_s3: Creating...
+aws_s3_bucket.data: Creating...
+aws_iam_role.ec2_s3: Creation complete after 1s [id=NextWorkEC2S3Access]
+aws_iam_instance_profile.ec2_s3: Creating...
+aws_s3_bucket.data: Creation complete after 1s [id=nextwork-vpc-project-dfac8d67]
+aws_iam_role_policy.ec2_s3: Creating...
+aws_s3_object.files["nextwork-file-1.txt"]: Creating...
+aws_s3_object.files["nextwork-file-2.txt"]: Creating...
+aws_s3_object.files["nextwork-file-2.txt"]: Creation complete after 0s [id=nextwork-file-2.txt]
+aws_s3_object.files["nextwork-file-1.txt"]: Creation complete after 0s [id=nextwork-file-1.txt]
+aws_iam_role_policy.ec2_s3: Creation complete after 0s [id=NextWorkEC2S3Access:nextwork-bucket-rw]
+aws_iam_instance_profile.ec2_s3: Creation complete after 5s [id=NextWorkEC2S3Access]
+aws_vpc.nextwork: Creation complete after 12s [id=vpc-04366e306740089b8]
+aws_internet_gateway.igw: Creating...
+aws_subnet.public: Creating...
+aws_security_group.web: Creating...
+aws_internet_gateway.igw: Creation complete after 0s [id=igw-004cd469e34722abc]
+aws_route_table.public: Creating...
+aws_route_table.public: Creation complete after 1s [id=rtb-00b7b395a9fbafb95]
+aws_security_group.web: Creation complete after 3s [id=sg-08cf5597b65e6b40b]
+aws_vpc_security_group_ingress_rule.ssh[0]: Creating...
+aws_vpc_security_group_ingress_rule.ssh[0]: Creation complete after 0s [id=sgr-02726136aadf37251]
+aws_subnet.public: Creation complete after 11s [id=subnet-01a5ee775831a55b4]
+aws_route_table_association.public: Creating...
+aws_network_acl.public: Creating...
+aws_instance.web: Creating...
+aws_route_table_association.public: Creation complete after 0s [id=rtbassoc-05f96d92b04c7daeb]
+aws_network_acl.public: Creation complete after 1s [id=acl-0f2d8470f7521d794]
+aws_instance.web: Creation complete after 13s [id=i-072abeee4b0c9935e]
+Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+Outputs:
+bucket = "nextwork-vpc-project-dfac8d67"
+instance_id = "i-072abeee4b0c9935e"
+vpc_id = "vpc-04366e306740089b8"
+$ terraform output -no-color
+bucket = "nextwork-vpc-project-dfac8d67"
+instance_id = "i-072abeee4b0c9935e"
+vpc_id = "vpc-04366e306740089b8"
+$ python3 checks.py
+PASS: bucket holds the 2 project files (['nextwork-file-1.txt', 'nextwork-file-2.txt'])
+PASS: aws s3 cp upload works
+PASS: instance has the S3 instance profile (no static access keys)
+PASS: role policy scoped to this bucket only
+ALL 4 CHECKS PASSED
+$ ./real-extra.sh
++ aws sts get-caller-identity --query Arn --output text
++ sed -E 's/[0-9]{12}/<ACCOUNT_ID>/'
+arn:aws:sts::<ACCOUNT_ID>:assumed-role/NextWorkEC2S3Access/i-072abeee4b0c9935e
++ aws s3 ls s3://nextwork-vpc-project-dfac8d67
+2026-12-03 01:58:24         17 nextwork-file-1.txt
+2026-12-03 01:58:24         17 nextwork-file-2.txt
+2026-12-03 01:59:01         11 uploaded-from-ec2.txt
++ echo 'hi from EC2 in the NextWork VPC'
++ aws s3 cp /tmp/from-ec2.txt s3://nextwork-vpc-project-dfac8d67/
+Completed 32 Bytes/32 Bytes (677 Bytes/s) with 1 file(s) remaining
+upload: ../../tmp/from-ec2.txt to s3://nextwork-vpc-project-dfac8d67/from-ec2.txt
++ aws s3 ls s3://nextwork-vpc-project-dfac8d67
+2026-12-03 01:59:09         32 from-ec2.txt
+2026-12-03 01:58:24         17 nextwork-file-1.txt
+2026-12-03 01:58:24         17 nextwork-file-2.txt
+2026-12-03 01:59:01         11 uploaded-from-ec2.txt
++ aws s3 cp s3://nextwork-vpc-project-dfac8d67/nextwork-file-1.txt -
+Hello from file 1+ aws s3 ls
++ tail -1
++ cut -c1-120
+aws: [ERROR]: An error occurred (AccessDenied) when calling the ListBuckets operation: User: arn:aws:sts::<ACCOUNT_ID>:a
+(the last call, ListAllMyBuckets, is denied on purpose: the role is scoped to this one bucket)
+=== checks finished 19:59 CST ===
+=== TEARDOWN 2026-12-02 19:59 CST ===
+$ terraform destroy -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-access-s3-from-a-vpc -var ssh_cidr=0.0.0.0/0
+aws_iam_role_policy.ec2_s3: Destroying... [id=NextWorkEC2S3Access:nextwork-bucket-rw]
+aws_route_table_association.public: Destroying... [id=rtbassoc-05f96d92b04c7daeb]
+aws_s3_object.files["nextwork-file-2.txt"]: Destroying... [id=nextwork-file-2.txt]
+aws_s3_object.files["nextwork-file-1.txt"]: Destroying... [id=nextwork-file-1.txt]
+aws_network_acl.public: Destroying... [id=acl-0f2d8470f7521d794]
+aws_instance.web: Destroying... [id=i-072abeee4b0c9935e]
+aws_vpc_security_group_ingress_rule.ssh[0]: Destroying... [id=sgr-02726136aadf37251]
+aws_s3_object.files["nextwork-file-2.txt"]: Destruction complete after 0s
+aws_iam_role_policy.ec2_s3: Destruction complete after 0s
+aws_s3_object.files["nextwork-file-1.txt"]: Destruction complete after 0s
+aws_s3_bucket.data: Destroying... [id=nextwork-vpc-project-dfac8d67]
+aws_route_table_association.public: Destruction complete after 1s
+aws_route_table.public: Destroying... [id=rtb-00b7b395a9fbafb95]
+aws_vpc_security_group_ingress_rule.ssh[0]: Destruction complete after 1s
+aws_s3_bucket.data: Destruction complete after 1s
+random_id.suffix: Destroying... [id=36yNZw]
+random_id.suffix: Destruction complete after 0s
+aws_network_acl.public: Destruction complete after 1s
+aws_route_table.public: Destruction complete after 0s
+aws_internet_gateway.igw: Destroying... [id=igw-004cd469e34722abc]
+aws_internet_gateway.igw: Destruction complete after 17s
+aws_instance.web: Destruction complete after 31s
+aws_iam_instance_profile.ec2_s3: Destroying... [id=NextWorkEC2S3Access]
+aws_subnet.public: Destroying... [id=subnet-01a5ee775831a55b4]
+aws_security_group.web: Destroying... [id=sg-08cf5597b65e6b40b]
+aws_iam_instance_profile.ec2_s3: Destruction complete after 0s
+aws_iam_role.ec2_s3: Destroying... [id=NextWorkEC2S3Access]
+aws_iam_role.ec2_s3: Destruction complete after 0s
+aws_security_group.web: Destruction complete after 0s
+aws_subnet.public: Destruction complete after 0s
+aws_vpc.nextwork: Destroying... [id=vpc-04366e306740089b8]
+aws_vpc.nextwork: Destruction complete after 1s
+Destroy complete! Resources: 16 destroyed.
+$ terraform state list   (should be empty)
+$ aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=nextwork-access-s3-from-a-vpc
+arn:aws:ec2:us-east-1:<ACCOUNT_ID>:security-group-rule/sgr-0b0a3434366a4574e	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:security-group-rule/sgr-02726136aadf37251	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-061089ac9a9dedccc	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-0fd4cb6b4747bf627	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-072abeee4b0c9935e	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-08f609d02272a0f01
+(the tagging API can still list just-terminated instances/volumes for a while; direct checks below are authoritative)
+$ live EC2 instances / volumes / VPCs tagged Project=nextwork-access-s3-from-a-vpc (should be empty)
+=== teardown verified 20:00 CST ===

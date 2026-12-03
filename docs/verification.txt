@@ -1,0 +1,15 @@
+$ PATH=/workspace/nextwork-portfolio/.venv/bin:$PATH TF_PLUGIN_CACHE_DIR=/workspace/nextwork-portfolio/tf-plugin-cache ./local-test.sh
+
+Success! The configuration is valid.
+
+Apply complete! Resources: 15 added, 0 changed, 0 destroyed.
+bucket = "nextwork-vpc-project-142d5289"
+instance_id = "i-e5a5b089b3bae7945"
+vpc_id = "vpc-77deca0ee4e26d782"
+PASS: bucket holds the 2 project files (['nextwork-file-1.txt', 'nextwork-file-2.txt'])
+PASS: aws s3 cp upload works
+PASS: instance has the S3 instance profile (no static access keys)
+PASS: role policy scoped to this bucket only
+ALL 4 CHECKS PASSED
+
+[exit code 0]
